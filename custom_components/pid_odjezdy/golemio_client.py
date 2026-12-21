@@ -1,6 +1,7 @@
 """Klient Golemio API — PID departure boards (v2)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -14,6 +15,9 @@ from .const import (
     MINUTES_BEFORE,
     ROUTE_TYPES,
     ROUTES_URL,
+    RATE_LIMIT_BACKOFF_S,
+    RATE_LIMIT_MAX_WAIT_S,
+    RATE_LIMIT_RETRIES,
     STOPS_URL,
     STOPTIMES_URL,
     TRIPS_URL,
@@ -32,6 +36,15 @@ class GolemioAuthError(GolemioError):
 
 class GolemioStopNotFound(GolemioError):
     """Zastávka daného názvu v PID neexistuje."""
+
+
+class GolemioRateLimited(GolemioError):
+    """HTTP 429 — interně se opakuje, ven jde jako GolemioError."""
+
+    def __init__(self, message: str, retry_after: float | None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
 
 
 @dataclass
@@ -170,6 +183,18 @@ class GolemioClient:
         self._token = api_token
 
     async def _get_json(self, url: str, params: dict[str, Any]) -> Any:
+        """GET s opakováním při HTTP 429 (limit Golemia sdílí všechny položky)."""
+        for attempt in range(RATE_LIMIT_RETRIES + 1):
+            try:
+                return await self._get_json_once(url, params)
+            except GolemioRateLimited as err:
+                if attempt >= RATE_LIMIT_RETRIES:
+                    raise GolemioError(f"HTTP 429: {err}") from err
+                wait = err.retry_after or RATE_LIMIT_BACKOFF_S * (2 ** attempt)
+                await asyncio.sleep(min(wait, RATE_LIMIT_MAX_WAIT_S))
+        raise GolemioError("nedosažitelné")
+
+    async def _get_json_once(self, url: str, params: dict[str, Any]) -> Any:
         headers = {"X-Access-Token": self._token}
         try:
             async with self._session.get(
@@ -180,6 +205,12 @@ class GolemioClient:
                     raise GolemioAuthError(f"HTTP {resp.status} — neplatný token")
                 if resp.status == 404:
                     raise GolemioStopNotFound(str(params))
+                if resp.status == 429:
+                    try:
+                        retry_after = float(resp.headers.get("Retry-After", ""))
+                    except ValueError:
+                        retry_after = None
+                    raise GolemioRateLimited((await resp.text())[:200], retry_after)
                 if resp.status != 200:
                     body = (await resp.text())[:200]
                     raise GolemioError(f"HTTP {resp.status}: {body}")
