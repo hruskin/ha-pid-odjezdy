@@ -10,9 +10,53 @@
       },
       "stop": {
         "title": "Výběr zastávky",
-        "description": "V okolí polohy domova v Home Assistantu jsem našel {count} zastávek PID. Vyber ze seznamu, nebo napiš přesný název zastávky (např. **Křížkový Újezdec**).",
+        "description": "Vyber zastávku z okolí ({count} nalezených), nebo napiš název či jeho část (např. **budě**) – nabídnu odpovídající zastávky.",
         "data": {
           "stop_name": "Zastávka"
+        }
+      },
+      "kind": {
+        "title": "Co přidat",
+        "menu_options": {
+          "stop": "Odjezdová tabule zastávky (živé odjezdy)",
+          "route_from": "Trasa A → B (jízdní řád)"
+        }
+      },
+      "stop_pick": {
+        "title": "Vyber zastávku",
+        "description": "Nalezeno {count} zastávek.",
+        "data": {
+          "stop_name": "Zastávka"
+        }
+      },
+      "route_from": {
+        "title": "Trasa – odkud",
+        "description": "Výchozí zastávka A: vyber z okolí, nebo napiš název či jeho část.",
+        "data": {
+          "stop_name": "Odkud"
+        }
+      },
+      "route_from_pick": {
+        "title": "Vyber výchozí zastávku",
+        "description": "Nalezeno {count} zastávek.",
+        "data": {
+          "stop_name": "Odkud"
+        }
+      },
+      "route_to": {
+        "title": "Trasa – kam",
+        "description": "Z **{origin}** do… Napiš cílovou zastávku nebo její část; prázdné = všechny odjezdy z {origin}.",
+        "data": {
+          "destination_name": "Kam (nepovinné)",
+          "both_directions": "I zpáteční směr",
+          "timetable_days": "Období jízdního řádu"
+        }
+      },
+      "route_to_pick": {
+        "title": "Vyber cílovou zastávku",
+        "description": "Nalezeno {count} zastávek.",
+        "data": {
+          "stop_name": "Kam"
         }
       },
       "reauth_confirm": {
@@ -28,13 +72,13 @@
       "cannot_connect": "Nepodařilo se připojit ke Golemio API."
     },
     "abort": {
-      "already_configured": "Tato zastávka už je nastavená.",
+      "already_configured": "Tato zastávka nebo trasa už je nastavená.",
       "reauth_successful": "Token byl aktualizován."
     }
   },
   "options": {
     "step": {
-      "init": {
+      "board": {
         "title": "Nastavení odjezdové tabule",
         "data": {
           "departures_count": "Počet spojů",
@@ -49,10 +93,18 @@
           "timetable_days": "Období jízdního řádu"
         },
         "description": "Jízdní řád se počítá z plánu PID (GTFS). S cílovou zastávkou obsahuje jen spoje, které v ní opravdu zastaví, včetně času příjezdu."
+      },
+      "route": {
+        "title": "Nastavení trasy",
+        "description": "Trasa {origin} → {destination}. Jiné zastávky = přidej novou trasu.",
+        "data": {
+          "both_directions": "I zpáteční směr",
+          "timetable_days": "Období jízdního řádu"
+        }
       }
     },
     "error": {
-      "destination_not_found": "Zastávka s tímto názvem v PID neexistuje.",
+      "destination_not_found": "Zastávka s tímto názvem v PID neexistuje. Podobné: {suggestions}",
       "cannot_connect": "Nepodařilo se připojit ke Golemio API."
     }
   },

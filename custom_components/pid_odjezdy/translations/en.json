@@ -10,9 +10,53 @@
       },
       "stop": {
         "title": "Pick a stop",
-        "description": "Found {count} PID stops near your Home Assistant home location. Pick one, or type the exact PID stop name (e.g. **Křížkový Újezdec**).",
+        "description": "Pick a nearby stop ({count} found), or type a name or part of it (e.g. **budě**) and I'll list matching stops.",
         "data": {
           "stop_name": "Stop"
+        }
+      },
+      "kind": {
+        "title": "What to add",
+        "menu_options": {
+          "stop": "Stop departure board (live departures)",
+          "route_from": "Route A → B (timetable)"
+        }
+      },
+      "stop_pick": {
+        "title": "Pick a stop",
+        "description": "Found {count} stops.",
+        "data": {
+          "stop_name": "Stop"
+        }
+      },
+      "route_from": {
+        "title": "Route – from",
+        "description": "Origin stop A: pick a nearby stop or type a name or part of it.",
+        "data": {
+          "stop_name": "From"
+        }
+      },
+      "route_from_pick": {
+        "title": "Pick the origin stop",
+        "description": "Found {count} stops.",
+        "data": {
+          "stop_name": "From"
+        }
+      },
+      "route_to": {
+        "title": "Route – to",
+        "description": "From **{origin}** to… Type the destination or part of its name; empty = all departures from {origin}.",
+        "data": {
+          "destination_name": "To (optional)",
+          "both_directions": "Also the return direction",
+          "timetable_days": "Timetable period"
+        }
+      },
+      "route_to_pick": {
+        "title": "Pick the destination stop",
+        "description": "Found {count} stops.",
+        "data": {
+          "stop_name": "To"
         }
       },
       "reauth_confirm": {
@@ -28,13 +72,13 @@
       "cannot_connect": "Could not connect to the Golemio API."
     },
     "abort": {
-      "already_configured": "This stop is already configured.",
+      "already_configured": "This stop or route is already configured.",
       "reauth_successful": "Token updated."
     }
   },
   "options": {
     "step": {
-      "init": {
+      "board": {
         "title": "Departure board settings",
         "data": {
           "departures_count": "Number of departures",
@@ -49,10 +93,18 @@
           "timetable_days": "Timetable period"
         },
         "description": "The timetable is built from the PID schedule (GTFS). With a destination stop it lists only trips that actually stop there, including the arrival time."
+      },
+      "route": {
+        "title": "Route settings",
+        "description": "Route {origin} → {destination}. Different stops = add a new route.",
+        "data": {
+          "both_directions": "Also the return direction",
+          "timetable_days": "Timetable period"
+        }
       }
     },
     "error": {
-      "destination_not_found": "No PID stop with this name was found.",
+      "destination_not_found": "No PID stop with this name. Similar: {suggestions}",
       "cannot_connect": "Could not connect to the Golemio API."
     }
   },

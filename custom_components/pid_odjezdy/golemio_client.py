@@ -325,3 +325,20 @@ class GolemioClient:
         """Všechny linky PID (route_id -> short_name, route_type)."""
         payload = await self._get_json(ROUTES_URL, {"limit": 10000})
         return _as_list(payload)
+
+    async def fetch_all_stop_names(self) -> list[str]:
+        """Názvy všech zastávek PID (pro hledání podle části názvu)."""
+        names: set[str] = set()
+        offset, page = 0, 10000
+        while True:
+            items = _as_list(
+                await self._get_json(STOPS_URL, {"limit": page, "offset": offset})
+            )
+            for props in items:
+                loc = props.get("location_type")
+                if props.get("stop_name") and loc in (None, 0, "0", 1, "1"):
+                    names.add(props["stop_name"])
+            if len(items) < page or offset > 100000:
+                break
+            offset += page
+        return sorted(names)

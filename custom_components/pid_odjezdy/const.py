@@ -12,6 +12,10 @@ STOPTIMES_URL = "https://api.golemio.cz/v2/gtfs/stoptimes/{stop_id}"
 TRIPS_URL = "https://api.golemio.cz/v2/gtfs/trips"
 ROUTES_URL = "https://api.golemio.cz/v2/gtfs/routes"
 
+# Seznam všech zastávek pro hledání v config flow se drží v paměti
+STOP_NAMES_CACHE_S = 24 * 3600
+SEARCH_MAX_OPTIONS = 40
+
 # Hledání okolních zastávek v config flow
 NEARBY_RANGE_M = 3000
 NEARBY_MAX_OPTIONS = 30
@@ -24,6 +28,10 @@ CONF_MINUTES_AFTER = "minutes_after"
 CONF_CANCELED_MODE = "canceled_mode"
 CONF_ROUTE_FILTER = "route_filter"
 CONF_PLATFORM_FILTER = "platform_filter"
+CONF_ENTRY_TYPE = "entry_type"
+ENTRY_TYPE_BOARD = "board"
+ENTRY_TYPE_ROUTE = "route"
+CONF_SEARCH = "search"
 CONF_TIMETABLE = "timetable"
 CONF_DESTINATION_NAME = "destination_name"
 CONF_BOTH_DIRECTIONS = "both_directions"

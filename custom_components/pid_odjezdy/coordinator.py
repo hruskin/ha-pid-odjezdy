@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -34,6 +35,7 @@ from .const import (
 from .golemio_client import (
     BoardData,
     GolemioClient,
+    GolemioAuthError,
     GolemioError,
     GolemioStopNotFound,
     GtfsStop,
@@ -237,6 +239,8 @@ class PidTimetableCoordinator(DataUpdateCoordinator[TimetableData]):
             for service_date in missing:
                 self._cache[service_date] = await self._fetch_day(service_date)
                 self._fetched_at = dt_util.utcnow()
+        except GolemioAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         except GolemioError as err:
             if not self._cache:
                 raise UpdateFailed(str(err)) from err

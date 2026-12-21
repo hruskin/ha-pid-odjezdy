@@ -24,19 +24,24 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     data = hass.data[DOMAIN][entry.entry_id]
-    coordinator: PidCoordinator = data["board"]
-    entities: list[SensorEntity] = [
-        PidBoardSensor(coordinator, entry.entry_id),
-        PidInfotextSensor(coordinator, entry.entry_id),
-    ]
+    coordinator: PidCoordinator | None = data.get("board")
+    entities: list[SensorEntity] = []
+    if coordinator is not None:
+        device = _device_info(coordinator, entry.entry_id)
+        entities += [
+            PidBoardSensor(coordinator, entry.entry_id),
+            PidInfotextSensor(coordinator, entry.entry_id),
+        ]
     timetable: PidTimetableCoordinator | None = data.get("timetable")
     if timetable is not None:
+        if coordinator is None:
+            device = _route_device_info(timetable, entry)
         entities.append(
-            PidTimetableSensor(timetable, coordinator, entry.entry_id, back=False)
+            PidTimetableSensor(timetable, device, entry.entry_id, back=False)
         )
         if timetable.both_directions:
             entities.append(
-                PidTimetableSensor(timetable, coordinator, entry.entry_id, back=True)
+                PidTimetableSensor(timetable, device, entry.entry_id, back=True)
             )
     async_add_entities(entities)
 
@@ -47,6 +52,16 @@ def _device_info(coordinator: PidCoordinator, entry_id: str) -> DeviceInfo:
         name=f"Odjezdová tabule {coordinator.stop_name}",
         manufacturer="Golemio / PID",
         model="Departure board",
+        configuration_url="https://api.golemio.cz/pid/docs/openapi/",
+    )
+
+
+def _route_device_info(timetable: PidTimetableCoordinator, entry: ConfigEntry) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=f"Trasa {entry.title}",
+        manufacturer="Golemio / PID",
+        model="Timetable",
         configuration_url="https://api.golemio.cz/pid/docs/openapi/",
     )
 
@@ -179,7 +194,7 @@ class PidTimetableSensor(CoordinatorEntity[PidTimetableCoordinator], SensorEntit
     def __init__(
         self,
         coordinator: PidTimetableCoordinator,
-        board: PidCoordinator,
+        device: DeviceInfo,
         entry_id: str,
         *,
         back: bool,
@@ -188,7 +203,7 @@ class PidTimetableSensor(CoordinatorEntity[PidTimetableCoordinator], SensorEntit
         self._back = back
         self._attr_translation_key = "timetable_back" if back else "timetable"
         self._attr_unique_id = f"{entry_id}_{self._attr_translation_key}"
-        self._attr_device_info = _device_info(board, entry_id)
+        self._attr_device_info = device
 
     def _all(self) -> list[ScheduledDeparture]:
         data = self.coordinator.data

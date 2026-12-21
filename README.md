@@ -26,9 +26,12 @@ Zkopíruj `custom_components/pid_odjezdy/` do `config/custom_components/` a rest
 
 ## Nastavení
 
-1. Zařízení a služby → **Přidat integraci** → *PID Odjezdy*
-2. Vlož **Golemio API token** — zdarma na [api.golemio.cz/api-keys](https://api.golemio.cz/api-keys)
-3. Vyber zastávku z **nabídky okolních zastávek** (podle polohy domova v HA, okruh 3 km, seřazeno podle vzdálenosti) — nebo napiš přesný název zastávky PID ručně (např. `Křížkový Újezdec`)
+1. Zařízení a služby → **Přidat integraci** → *PID Odjezdy* (další položky přes **Přidat službu** u integrace)
+2. Jen poprvé: vlož **Golemio API token** — zdarma na [api.golemio.cz/api-keys](https://api.golemio.cz/api-keys). Další položky použijí stejný token; obnova tokenu v jedné položce ho přepíše ve všech.
+3. Vyber, co přidáváš:
+   - **Odjezdová tabule zastávky** — živé odjezdy,
+   - **Trasa A → B** — statický jízdní řád mezi dvěma zastávkami (volitelně i zpět), bez živé tabule.
+4. Zastávku vyber z **nabídky okolních zastávek** (okruh 3 km od domova v HA), nebo napiš název či jeho **část** (např. `budě`, bez ohledu na diakritiku) a vyber z nalezených zastávek.
 
 V **Možnostech** integrace pak lze měnit: počet spojů (výchozí 6), interval aktualizace (výchozí 60 s), časové okno dopředu, zobrazení zrušených spojů a filtry linek/nástupišť.
 
