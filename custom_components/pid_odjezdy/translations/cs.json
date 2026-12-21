@@ -42,9 +42,18 @@
           "minutes_after": "Časové okno dopředu",
           "canceled_mode": "Zrušené spoje",
           "route_filter": "Filtr linek (např. 332, 339 — prázdné = vše)",
-          "platform_filter": "Filtr nástupišť (např. A, B — prázdné = vše)"
-        }
+          "platform_filter": "Filtr nástupišť (např. A, B — prázdné = vše)",
+          "timetable": "Jízdní řád (plánované odjezdy na další dny)",
+          "destination_name": "Cílová zastávka (nepovinné, přesný název PID)",
+          "both_directions": "I zpáteční směr (z cíle sem)",
+          "timetable_days": "Období jízdního řádu"
+        },
+        "description": "Jízdní řád se počítá z plánu PID (GTFS). S cílovou zastávkou obsahuje jen spoje, které v ní opravdu zastaví, včetně času příjezdu."
       }
+    },
+    "error": {
+      "destination_not_found": "Zastávka s tímto názvem v PID neexistuje.",
+      "cannot_connect": "Nepodařilo se připojit ke Golemio API."
     }
   },
   "selector": {
@@ -57,11 +66,23 @@
   },
   "entity": {
     "sensor": {
-      "board": { "name": "Odjezdy" },
-      "infotexts": { "name": "Výluky" }
+      "board": {
+        "name": "Odjezdy"
+      },
+      "infotexts": {
+        "name": "Výluky"
+      },
+      "timetable": {
+        "name": "Jízdní řád"
+      },
+      "timetable_back": {
+        "name": "Jízdní řád zpět"
+      }
     },
     "binary_sensor": {
-      "api": { "name": "API" }
+      "api": {
+        "name": "API"
+      }
     }
   }
 }

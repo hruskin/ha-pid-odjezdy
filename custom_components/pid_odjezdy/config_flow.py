@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -25,24 +26,31 @@ from .const import (
     CANCELED_SHOW,
     CANCELED_SKIP,
     CONF_API_TOKEN,
+    CONF_BOTH_DIRECTIONS,
     CONF_CANCELED_MODE,
+    CONF_DESTINATION_NAME,
     CONF_DEPARTURES_COUNT,
     CONF_MINUTES_AFTER,
     CONF_PLATFORM_FILTER,
     CONF_ROUTE_FILTER,
     CONF_SCAN_INTERVAL,
     CONF_STOP_NAME,
+    CONF_TIMETABLE,
+    CONF_TIMETABLE_DAYS,
     DEFAULT_CANCELED_MODE,
     DEFAULT_DEPARTURES_COUNT,
     DEFAULT_MINUTES_AFTER,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_TIMETABLE_DAYS,
     DOMAIN,
     MAX_DEPARTURES_COUNT,
     MAX_MINUTES_AFTER,
     MAX_SCAN_INTERVAL,
+    MAX_TIMETABLE_DAYS,
     MIN_DEPARTURES_COUNT,
     MIN_MINUTES_AFTER,
     MIN_SCAN_INTERVAL,
+    MIN_TIMETABLE_DAYS,
     NEARBY_MAX_OPTIONS,
     NEARBY_RANGE_M,
 )
@@ -122,6 +130,31 @@ def _options_schema(current: dict[str, Any]) -> vol.Schema:
                     "suggested_value": current.get(CONF_PLATFORM_FILTER, "")
                 },
             ): str,
+            vol.Required(
+                CONF_TIMETABLE, default=current.get(CONF_TIMETABLE, False)
+            ): BooleanSelector(),
+            vol.Optional(
+                CONF_DESTINATION_NAME,
+                description={
+                    "suggested_value": current.get(CONF_DESTINATION_NAME, "")
+                },
+            ): str,
+            vol.Required(
+                CONF_BOTH_DIRECTIONS,
+                default=current.get(CONF_BOTH_DIRECTIONS, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_TIMETABLE_DAYS,
+                default=current.get(CONF_TIMETABLE_DAYS, DEFAULT_TIMETABLE_DAYS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_TIMETABLE_DAYS,
+                    max=MAX_TIMETABLE_DAYS,
+                    step=1,
+                    unit_of_measurement="d",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -276,15 +309,32 @@ class PidOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        current = {**self.config_entry.data, **self.config_entry.options}
+
         if user_input is not None:
             user_input[CONF_DEPARTURES_COUNT] = int(
                 user_input[CONF_DEPARTURES_COUNT]
             )
             user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
             user_input[CONF_MINUTES_AFTER] = int(user_input[CONF_MINUTES_AFTER])
-            return self.async_create_entry(title="", data=user_input)
+            user_input[CONF_TIMETABLE_DAYS] = int(user_input[CONF_TIMETABLE_DAYS])
+            dest = (user_input.get(CONF_DESTINATION_NAME) or "").strip()
+            user_input[CONF_DESTINATION_NAME] = dest
+            if dest:
+                client = GolemioClient(
+                    async_get_clientsession(self.hass), current[CONF_API_TOKEN]
+                )
+                try:
+                    await client.fetch_stops_by_name(dest)
+                except GolemioStopNotFound:
+                    errors[CONF_DESTINATION_NAME] = "destination_not_found"
+                except GolemioError:
+                    errors["base"] = "cannot_connect"
+            if not errors:
+                return self.async_create_entry(title="", data=user_input)
+            current = {**current, **user_input}
 
-        current = {**self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(
-            step_id="init", data_schema=_options_schema(current)
+            step_id="init", data_schema=_options_schema(current), errors=errors
         )

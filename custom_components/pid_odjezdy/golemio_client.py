@@ -9,7 +9,15 @@ from typing import Any
 
 import aiohttp
 
-from .const import API_URL, MINUTES_BEFORE, ROUTE_TYPES, STOPS_URL
+from .const import (
+    API_URL,
+    MINUTES_BEFORE,
+    ROUTE_TYPES,
+    ROUTES_URL,
+    STOPS_URL,
+    STOPTIMES_URL,
+    TRIPS_URL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,6 +69,30 @@ class Departure:
 class NearbyStop:
     name: str
     distance_m: int
+
+
+@dataclass
+class GtfsStop:
+    stop_id: str
+    name: str
+    platform: str | None
+
+
+def _as_list(payload: Any) -> list[dict[str, Any]]:
+    """GTFS odpovědi Golemia: buď pole, nebo GeoJSON FeatureCollection."""
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict):
+        items = payload.get("features") or payload.get("data") or []
+    else:
+        items = []
+    out = []
+    for item in items:
+        if isinstance(item, dict) and isinstance(item.get("properties"), dict):
+            out.append(item["properties"])
+        elif isinstance(item, dict):
+            out.append(item)
+    return out
 
 
 @dataclass
@@ -237,3 +269,59 @@ class GolemioClient:
             infotexts=infotexts,
             fetched_at=datetime.now(timezone.utc),
         )
+
+    # --- GTFS (statický jízdní řád) -------------------------------------
+
+    async def fetch_stops_by_name(self, name: str) -> list[GtfsStop]:
+        """Všechny sloupky/nástupiště uzlu daného názvu (location_type 0)."""
+        # Dokumentace chce pole `names[]`, departureboards bere i `names`;
+        # zkus obě podoby, ať nezáleží na verzi API.
+        items: list[dict[str, Any]] = []
+        for key in ("names[]", "names"):
+            try:
+                items = _as_list(
+                    await self._get_json(STOPS_URL, {key: name, "limit": 1000})
+                )
+            except GolemioAuthError:
+                raise
+            except GolemioError as err:
+                _LOGGER.debug("GTFS stops s %s selhalo: %s", key, err)
+                continue
+            if any(p.get("stop_name") == name for p in items):
+                break
+        stops = []
+        for props in items:
+            if props.get("stop_name") != name or not props.get("stop_id"):
+                continue
+            loc = props.get("location_type")
+            if loc not in (None, 0, "0"):
+                continue  # stanice/vstupy, ne nástupní místa
+            stops.append(
+                GtfsStop(
+                    stop_id=props["stop_id"],
+                    name=name,
+                    platform=props.get("platform_code"),
+                )
+            )
+        if not stops:
+            raise GolemioStopNotFound(name)
+        return stops
+
+    async def fetch_stoptimes(self, stop_id: str, day: str) -> list[dict[str, Any]]:
+        """Zastavení všech spojů na sloupku v provozní den (YYYY-MM-DD)."""
+        payload = await self._get_json(
+            STOPTIMES_URL.format(stop_id=stop_id), {"date": day, "limit": 10000}
+        )
+        return _as_list(payload)
+
+    async def fetch_trips(self, stop_id: str, day: str) -> list[dict[str, Any]]:
+        """Spoje projíždějící sloupkem v provozní den (route_id, headsign)."""
+        payload = await self._get_json(
+            TRIPS_URL, {"stopId": stop_id, "date": day, "limit": 10000}
+        )
+        return _as_list(payload)
+
+    async def fetch_routes(self) -> list[dict[str, Any]]:
+        """Všechny linky PID (route_id -> short_name, route_type)."""
+        payload = await self._get_json(ROUTES_URL, {"limit": 10000})
+        return _as_list(payload)

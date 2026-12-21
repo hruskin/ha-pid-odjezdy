@@ -8,6 +8,9 @@ PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 API_URL = "https://api.golemio.cz/v2/pid/departureboards"
 STOPS_URL = "https://api.golemio.cz/v2/gtfs/stops"
+STOPTIMES_URL = "https://api.golemio.cz/v2/gtfs/stoptimes/{stop_id}"
+TRIPS_URL = "https://api.golemio.cz/v2/gtfs/trips"
+ROUTES_URL = "https://api.golemio.cz/v2/gtfs/routes"
 
 # Hledání okolních zastávek v config flow
 NEARBY_RANGE_M = 3000
@@ -21,6 +24,10 @@ CONF_MINUTES_AFTER = "minutes_after"
 CONF_CANCELED_MODE = "canceled_mode"
 CONF_ROUTE_FILTER = "route_filter"
 CONF_PLATFORM_FILTER = "platform_filter"
+CONF_TIMETABLE = "timetable"
+CONF_DESTINATION_NAME = "destination_name"
+CONF_BOTH_DIRECTIONS = "both_directions"
+CONF_TIMETABLE_DAYS = "timetable_days"
 
 CANCELED_SKIP = "skip"
 CANCELED_SHOW = "show"
@@ -29,6 +36,18 @@ DEFAULT_DEPARTURES_COUNT = 6
 DEFAULT_SCAN_INTERVAL = 60
 DEFAULT_MINUTES_AFTER = 1440
 DEFAULT_CANCELED_MODE = CANCELED_SKIP
+DEFAULT_TIMETABLE_DAYS = 7
+MIN_TIMETABLE_DAYS = 1
+MAX_TIMETABLE_DAYS = 7
+
+# Jízdní řád: kolik nejbližších spojů v atributu `departures`, strop
+# řádků v týdenním atributu `timetable` (velké uzly bez cíle), interval
+# přepočtu „dalšího odjezdu“ (API se volá jen pro chybějící dny) a pauza
+# mezi GTFS dotazy, ať se nenarazí na limit Golemia.
+TIMETABLE_PREVIEW = 20
+TIMETABLE_MAX_ROWS = 2500
+TIMETABLE_REFRESH_S = 60
+GTFS_REQUEST_PAUSE_S = 0.4
 
 MIN_DEPARTURES_COUNT = 1
 MAX_DEPARTURES_COUNT = 20

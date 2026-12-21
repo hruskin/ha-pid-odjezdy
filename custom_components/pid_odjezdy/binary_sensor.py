@@ -21,7 +21,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: PidCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: PidCoordinator = hass.data[DOMAIN][entry.entry_id]["board"]
     async_add_entities([PidApiSensor(coordinator, entry.entry_id)])
 
 

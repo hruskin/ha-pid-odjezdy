@@ -9,6 +9,7 @@ Vlastní integrace Home Assistantu zobrazující **odjezdy PID** (Pražská inte
 - **Dostupnost API** — diagnostický binary sensor; když Golemio neodpovídá, tabule to pozná.
 - **Více zastávek** — každá zastávka je samostatná instance integrace (vlastní zařízení).
 - **Filtry** — podle linek (např. jen `332, 339`) a nástupišť/směru (např. jen `A`).
+- **Jízdní řád A → B (a zpět)** — plánované odjezdy na až 7 dní dopředu podle jízdního řádu PID (GTFS). S cílovou zastávkou jen spoje, které v ní opravdu zastaví, včetně času příjezdu; A i B mohou být velké uzly s mnoha linkami.
 - Zpoždění, plánovaný i predikovaný čas, klimatizace, bezbariérovost, zrušené spoje, cílová/poslední zastávka, číslo vlaku (S-linky).
 
 ## Instalace
@@ -58,6 +59,26 @@ at_stop: false           # vůz stojí na zastávce
 last_stop: "Křížkový Újezdec"  # poslední zaznamenaná poloha vozidla
 train_number: null       # u vlaků např. "S9"
 display: "15:06(+2)"     # hotový text pro tabuli
+```
+
+## Jízdní řád (statický)
+
+V **Možnostech** integrace zapni *Jízdní řád*, případně vyplň **cílovou zastávku** (přesný název PID, např. `Praha, Budějovická`) a *i zpáteční směr*. Přibudou senzory:
+
+| Entita | Stav | Atributy |
+|---|---|---|
+| `sensor.<zastavka>_jizdni_rad` | plánovaný čas dalšího odjezdu A → B (bez cíle všechny odjezdy z A) | `from`, `to`, `next_route`, `next_headsign`, `next_arrival`, `departures` (nejbližších 20), `timetable` (po dnech), `departures_count`, `updated_at` |
+| `sensor.<zastavka>_jizdni_rad_zpet` | totéž pro směr B → A (jen se zpátečním směrem) | |
+
+Jak to funguje: pro každý provozní den se jednou stáhnou zastavení (`/v2/gtfs/stoptimes`) na všech sloupcích A a B; spoj se započítá, když týž `trip_id` projede A a později B. Dny se drží v paměti, denně se dotahuje jen nový den. Prvotní stažení týdne běží na pozadí a trvá desítky sekund. Atributy `departures` a `timetable` se neukládají do historie (recorder).
+
+```yaml
+type: markdown
+title: Do Budějovické
+content: |
+  {% for d in state_attr('sensor.odjezdova_tabule_krizkovy_ujezdec_jizdni_rad', 'departures')[:8] %}
+  **{{ d.display }}** {{ d.route }} → {{ d.headsign }} (příjezd {{ as_timestamp(d.arrival) | timestamp_custom('%H:%M') }}, {{ d.travel_min }} min)
+  {% endfor %}
 ```
 
 ## Příklad karty (Markdown)

@@ -8,8 +8,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_API_TOKEN, DOMAIN, PLATFORMS
-from .coordinator import PidCoordinator
+from .const import (
+    CONF_API_TOKEN,
+    CONF_DESTINATION_NAME,
+    CONF_TIMETABLE,
+    DOMAIN,
+    PLATFORMS,
+)
+from .coordinator import PidCoordinator, PidTimetableCoordinator
 from .golemio_client import GolemioAuthError, GolemioClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,7 +32,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except GolemioAuthError as err:
         raise ConfigEntryAuthFailed from err
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    data: dict = {"board": coordinator}
+    # Jízdní řád: zapnutý přepínačem, nebo implicitně zadaným cílem.
+    if config.get(CONF_TIMETABLE) or (config.get(CONF_DESTINATION_NAME) or "").strip():
+        timetable = PidTimetableCoordinator(hass, client, config)
+        data["timetable"] = timetable
+        # Prvotní stažení týdne trvá desítky sekund — neblokuj start HA,
+        # senzory se naplní, jakmile doběhne.
+        entry.async_create_background_task(
+            hass, timetable.async_refresh(), f"{DOMAIN}_timetable_first_refresh"
+        )
+
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = data
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True

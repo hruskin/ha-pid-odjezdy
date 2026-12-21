@@ -42,9 +42,18 @@
           "minutes_after": "Look-ahead window",
           "canceled_mode": "Canceled departures",
           "route_filter": "Route filter (e.g. 332, 339 — empty = all)",
-          "platform_filter": "Platform filter (e.g. A, B — empty = all)"
-        }
+          "platform_filter": "Platform filter (e.g. A, B — empty = all)",
+          "timetable": "Timetable (scheduled departures for the coming days)",
+          "destination_name": "Destination stop (optional, exact PID name)",
+          "both_directions": "Also the return direction (destination → this stop)",
+          "timetable_days": "Timetable period"
+        },
+        "description": "The timetable is built from the PID schedule (GTFS). With a destination stop it lists only trips that actually stop there, including the arrival time."
       }
+    },
+    "error": {
+      "destination_not_found": "No PID stop with this name was found.",
+      "cannot_connect": "Could not connect to the Golemio API."
     }
   },
   "selector": {
@@ -57,11 +66,23 @@
   },
   "entity": {
     "sensor": {
-      "board": { "name": "Departures" },
-      "infotexts": { "name": "Disruptions" }
+      "board": {
+        "name": "Departures"
+      },
+      "infotexts": {
+        "name": "Disruptions"
+      },
+      "timetable": {
+        "name": "Timetable"
+      },
+      "timetable_back": {
+        "name": "Timetable back"
+      }
     },
     "binary_sensor": {
-      "api": { "name": "API" }
+      "api": {
+        "name": "API"
+      }
     }
   }
 }
