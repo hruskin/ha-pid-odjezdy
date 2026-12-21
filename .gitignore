@@ -15,3 +15,6 @@ Thumbs.db
 dist/
 build/
 .scratch_*
+
+# Golemio API token pro lokální testy (nikdy necommitovat)
+.golemio_token
