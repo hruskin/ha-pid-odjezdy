@@ -63,7 +63,7 @@ display: "15:06(+2)"     # hotový text pro tabuli
 
 ## Jízdní řád (statický)
 
-V **Možnostech** integrace zapni *Jízdní řád*, případně vyplň **cílovou zastávku** (přesný název PID, např. `Praha, Budějovická`) a *i zpáteční směr*. Přibudou senzory:
+V **Možnostech** integrace zapni *Jízdní řád*, případně vyplň **cílovou zastávku** (přesný název PID, např. `Budějovická` — pražské zastávky jsou bez „Praha,“) a *i zpáteční směr*. Přibudou senzory:
 
 | Entita | Stav | Atributy |
 |---|---|---|
